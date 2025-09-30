@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { ChatbotApiService } from '../chatbot-api/chatbot-api.service';
 import { ChatbotEventService } from '../chatbot-events/chatbot-event.service';
 import { ChatbotSessionService } from '../chatbot-session/chatbot-session.service';
@@ -7,6 +8,10 @@ import {
 } from '../../chatbot-models/chatbot-settings';
 import { ConfigService } from '../../../../core/config/config.service';
 import { IconService } from '../../../../core/services/icon-service/icon.service';
+import type { ChatMode } from '../../chatbot-models/chat.types';
+import { CHAT_MODES } from '../../chatbot-models/chat.types';
+
+
 
 @Injectable({
   providedIn: 'root',
@@ -14,6 +19,13 @@ import { IconService } from '../../../../core/services/icon-service/icon.service
 export class ChatbotBrainService {
   public static chatbotSettings: ChatbotSettings;
   public static chatbotInputState: string = 'idle';
+
+  public chatMessageService = {
+    sendMessage: (message: string, mode: ChatMode) =>
+      this.sendMessage ? this.sendMessage(message, mode)
+                      : (this as any).sendMessage?.(message, mode)
+};
+
 
   public static readonly chatbotInputStates = {
     Idle: 'idle',
@@ -111,4 +123,27 @@ export class ChatbotBrainService {
     ChatbotBrainService.chatbotSettings.stream = stream;
     this.onChatbotSettingsChanged();
   }
+
+public currentSessionId = () =>
+  (this.chatbotSessionService as any)?.getCurrentSessionId?.() ??
+  (this.chatbotSessionService as any)?.currentSessionId ??
+  null;
+
+public async sendMessage(message: string, mode: ChatMode) {
+  const sidRaw = this.currentSessionId?.() ?? -1;
+  const sid = Number.isFinite(Number(sidRaw)) ? Number(sidRaw) : -1;
+
+  return await firstValueFrom(
+    this.chatbotApiService.requestUserChatCompletion(
+      message,
+      undefined,
+      undefined,
+      null,
+      sid,
+      mode
+    )
+  );
 }
+}
+
+

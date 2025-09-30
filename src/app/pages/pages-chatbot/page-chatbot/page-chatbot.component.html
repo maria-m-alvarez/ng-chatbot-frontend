@@ -1,5 +1,5 @@
 <div class="h-full w-full flex flex-col">
-  <!-- Modular Header -->
+  <!-- Header -->
   <app-modular-header
     #header
     [showLogo]="false"
@@ -8,15 +8,38 @@
     [rightContent]="rightContent">
   </app-modular-header>
 
-  <!-- Side Bar & Chat -->
+  <!-- Sidebar + Chat -->
   <div class="flex-grow w-full flex flex-row overflow-y-auto">
-    <!-- Sidebar -->
     <app-chatbot-sidebar #chatbotSidebar />
-    <!-- Chat -->
-    <app-chatbot-input-with-session class="flex-grow" />
+
+    <!-- Chat + Toggle -->
+    <div class="relative flex-grow">
+      <app-chatbot-input-with-session
+        class="absolute inset-0"
+        [mode]="mode">
+      </app-chatbot-input-with-session>
+
+      <!-- TOGGLE -->
+      <label class="group absolute right-6 bottom-32 z-10 select-none">
+        <input
+          type="checkbox"
+          class="peer sr-only"
+          [(ngModel)]="onlineMode"
+          (ngModelChange)="onModeToggle($event)"
+        />
+        <div
+          class="flex items-center gap-2 rounded-full px-3 py-2 shadow-md
+                bg-[#4a0f26] text-white peer-checked:bg-[#0b8f66]"
+        >
+          <div class="w-5 h-5 rounded-full bg-white transition-transform peer-checked:translate-x-4"></div>
+          <span class="text-xs font-semibold tracking-wide">
+            {{ onlineMode ? 'ONLINE' : 'RAG' }}
+          </span>
+        </div>
+      </label>
+    </div>
   </div>
 </div>
-
 
 <!-- Header Content -->
 <ng-template #leftContent>

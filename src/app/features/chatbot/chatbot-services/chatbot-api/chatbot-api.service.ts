@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -11,11 +11,11 @@ import {
 } from '../../chatbot-models/chatbot-api-response-models';
 import { AuthService } from '../../../authentication/auth-service/auth.service';
 import { HostService } from '../../../../core/services/host-service/host.service';
+import type { ChatMode } from '../../chatbot-models/chat.types';
+import { CHAT_MODES } from '../../chatbot-models/chat.types';
 import { ChatOptionsRequest, ChatRequest, ChatSessionRequest, PromptResultFeedbackRequest } from '../../chatbot-models/chatbot-api-request-models';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({providedIn: 'root'})
 export class ChatbotApiService {
   private readonly baseUrl: string;
   private readonly baseChatbotUrl: string;
@@ -29,9 +29,31 @@ export class ChatbotApiService {
     this.baseChatbotUrl = `${this.baseUrl}/chatbot`;
   }
 
+
   private getAuthHeaders() {
     return { headers: this.authService.headers };
   }
+
+  private getModeFromStorage(): ChatMode {
+    const saved = localStorage.getItem('magia-mode');
+    if (saved === 'online' || saved === 'rag') {
+      // migração legacy → numérico
+      const numeric = saved === 'online' ? '1' : '0';
+      localStorage.setItem('magia-mode', numeric);
+      return saved === 'online' ? 1 : 0;
+    }
+    const n = Number(saved);
+    return n === 1 ? 1 : 0; // default 0 (RAG)
+}
+
+  private getAuthHeadersWithMode(mode?: ChatMode) {
+    const m = (mode ?? this.getModeFromStorage()).toString();
+    const base = this.authService.headers as HttpHeaders;
+    return { headers: base.set('x-magia-mode', m) };
+}
+
+
+
 
   // ------------------------------
   // LLM & Provider Endpoints
@@ -170,17 +192,24 @@ export class ChatbotApiService {
     provider: string = 'azure_openai',
     provider_model: string = 'Azure gpt-4o-mini',
     options: ChatOptionsRequest | null = null,
-    sessionId: number = -1
+    sessionId: number = -1,
+    mode: ChatMode = this.getModeFromStorage()
   ): Observable<ChatCompletion> {
+    const m = this.getModeFromStorage();
     const chatRequest: ChatRequest = {
       session_id: sessionId,
       provider,
       provider_model,
       options,
+      mode,
       messages: [{ message_id: -1, role: 'user', content: prompt }],
     };
 
-    return this.http.post<ChatCompletion>(`${this.baseChatbotUrl}/chat`, chatRequest, this.getAuthHeaders());
+    return this.http.post<ChatCompletion>(
+      `${this.baseChatbotUrl}/chat`,
+      chatRequest,
+      this.getAuthHeadersWithMode(mode) 
+    );
   }
 
   sendPromptResultFeedback(promptResultId: string, rating: number, comments?: string): Observable<PromptResultFeedback> {

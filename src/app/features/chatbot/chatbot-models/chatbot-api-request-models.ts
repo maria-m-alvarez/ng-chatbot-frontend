@@ -1,5 +1,6 @@
 // chatbot-api-request-models.ts
 // Data structure models sent to FastAPI endpoints
+import type { ChatMode } from './chat.types';
 
 export interface ChatOptionsRequest {
   temperature?: number;
@@ -28,6 +29,7 @@ export interface ChatRequest {
   provider_model: string;
   messages: ChatMessageRequest[];
   options?: ChatOptionsRequest | null;
+  mode?: ChatMode; // 'rag' | 'online'
 }
 
 export interface PromptResultFeedbackRequest {
